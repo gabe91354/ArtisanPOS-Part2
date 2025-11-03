@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>POS Webpage</title>
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Cardo&display=swap');
 
@@ -342,7 +345,7 @@
             <button onclick="addToCart('Oreo Cheesecake Large', 540)">Add to Order</button>
         </div>
     </div>
-    
+
     <!-- Cart -->
     <div class="cart">
       <button class="logout-btn" id="logout-btn">Logout</button>
@@ -363,173 +366,212 @@
     </div>
   </div>
 
-  <!-- Transaction History -->
-  <div class="history-section">
-    <h3>Transaction History</h3>
-    <div class="filter-box">
-      <label>Start Date:</label>
-      <input type="date" id="date_start">
-      <label>End Date:</label>
-      <input type="date" id="date_end">
-      <button id="filterBtn">Filter</button>
-    </div>
-
-    <table id="transactionTable">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Date</th>
-          <th>Cashier</th>
-          <th>Items</th>
-          <th>Total (₱)</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-      <tfoot>
-        <tr>
-          <td colspan="4">Grand Total</td>
-          <td id="grandTotal">₱0</td>
-        </tr>
-      </tfoot>
-    </table>
+<!-- Transaction History -->
+<div class="history-section">
+  <h3>Transaction History</h3>
+  <div class="filter-box">
+    <label>Start Date:</label>
+    <input type="date" id="date_start">
+    <label>End Date:</label>
+    <input type="date" id="date_end">
+    <button id="filterBtn">Filter</button>
+    <button id="downloadPDF">Download PDF</button>
   </div>
 
-  <script>
-    let cart = [];
-    let total = 0;
+  <table id="transactionTable">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Date</th>
+        <th>Cashier</th>
+        <th>Items</th>
+        <th>Total (₱)</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+    <tfoot>
+      <tr>
+        <td colspan="4">Grand Total</td>
+        <td id="grandTotal">₱0</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
 
-    $(document).ready(function() {
-      const savedProducts = JSON.parse(localStorage.getItem("products")) || [];
-      const menuContainer = $("#menu-items");
-      const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+<script>
+let cart = [];
+let total = 0;
 
-      const defaultItems = [
-        {name:"Noir", price:300, image:"images/noir.jpg"},
-        {name:"Spanish Creation", price:350, image:"images/spanish.jpg"},
-        {name:"Artisan's Macchiato", price:320, image:"images/macchiato.jpg"}
-      ];
+$(document).ready(function() {
+  const savedProducts = JSON.parse(localStorage.getItem("products")) || [];
+  const menuContainer = $("#menu-items");
+  const currentUser = JSON.parse(localStorage.getItem("currentUser"));
 
-      const items = savedProducts.length ? savedProducts : defaultItems;
-      items.forEach(item => {
-        menuContainer.append(`
-          <div class="menu-item">
-            <img src="${item.image}" alt="${item.name}">
-            <h4>${item.name} - ₱${item.price}</h4>
-            <button onclick="addToCart('${item.name}', ${item.price})">Add to Order</button>
-          </div>
-        `);
-      });
+  const defaultItems = [
+    {name:"Noir", price:300, image:"images/noir.jpg"},
+    {name:"Spanish Creation", price:350, image:"images/spanish.jpg"},
+    {name:"Artisan's Macchiato", price:320, image:"images/macchiato.jpg"}
+  ];
 
-      // Logout button
-      $("#logout-btn").click(function() {
-        alert("You have logged out.");
-        window.location.href = "index.html";
-      });
+  const items = savedProducts.length ? savedProducts : defaultItems;
+  items.forEach(item => {
+    menuContainer.append(`
+      <div class="menu-item">
+        <img src="${item.image}" alt="${item.name}">
+        <h4>${item.name} - ₱${item.price}</h4>
+        <button onclick="addToCart('${item.name}', ${item.price})">Add to Order</button>
+      </div>
+    `);
+  });
 
-      // Filter transactions
-      $("#filterBtn").click(loadTransactions);
+  // Logout button
+  $("#logout-btn").click(function() {
+    alert("You have logged out.");
+    window.location.href = "index.html";
+  });
 
-      // Load transactions initially
-      loadTransactions();
-    });
+  // Filter transactions
+  $("#filterBtn").click(loadTransactions);
 
-    function addToCart(name, price) {
-      cart.push({ name, price });
-      total += price;
-      updateCart();
-    }
+  // Load transactions initially
+  loadTransactions();
+});
 
-    function removeFromCart(index) {
-      total -= cart[index].price;
-      cart.splice(index, 1);
-      updateCart();
-    }
+function addToCart(name, price) {
+  cart.push({ name, price });
+  total += price;
+  updateCart();
+}
 
-    function updateCart() {
-      const cartItems = $("#cart-items");
-      cartItems.html("");
-      cart.forEach((item, index) => {
-        cartItems.append(`
-          <div class="cart-item">
-            ${item.name} - ₱${item.price}
-            <button onclick="removeFromCart(${index})">Remove</button>
-          </div>
-        `);
-      });
-      $("#total").text(total);
-    }
+function removeFromCart(index) {
+  total -= cart[index].price;
+  cart.splice(index, 1);
+  updateCart();
+}
 
-    function calculateChange() {
-      const payment = parseFloat($("#payment").val());
-      if (payment >= total) {
-        $("#change-display").text(`Change: ₱${(payment - total).toFixed(2)}`);
-      } else {
-        $("#change-display").text("Insufficient payment.");
-      }
-    }
+function updateCart() {
+  const cartItems = $("#cart-items");
+  cartItems.html("");
+  cart.forEach((item, index) => {
+    cartItems.append(`
+      <div class="cart-item">
+        ${item.name} - ₱${item.price}
+        <button onclick="removeFromCart(${index})">Remove</button>
+      </div>
+    `);
+  });
+  $("#total").text(total);
+}
 
-    function processPayment() {
-      const payment = parseFloat($("#payment").val());
-      const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+function calculateChange() {
+  const payment = parseFloat($("#payment").val());
+  if (payment >= total) {
+    $("#change-display").text(`Change: ₱${(payment - total).toFixed(2)}`);
+  } else {
+    $("#change-display").text("Insufficient payment.");
+  }
+}
 
-      if (payment >= total && cart.length > 0) {
-        alert(`Payment successful! Change: ₱${(payment - total).toFixed(2)}.`);
-        saveTransaction(currentUser?.username || "Unknown");
-        cart = [];
-        total = 0;
-        updateCart();
-        $("#payment").val("");
-        $("#change-display").text("");
-        loadTransactions();
-      } else {
-        alert("Please complete the order or payment is insufficient.");
-      }
-    }
+function processPayment() {
+  const payment = parseFloat($("#payment").val());
+  const currentUser = JSON.parse(localStorage.getItem("currentUser"));
 
-    function saveTransaction(cashier) {
-      const transactions = JSON.parse(localStorage.getItem("transactions")) || [];
-      const newTransaction = {
-        id: Date.now(),
-        date: new Date().toISOString(),
-        cashier,
-        items: cart.map(i => i.name).join(", "),
-        total
-      };
-      transactions.push(newTransaction);
-      localStorage.setItem("transactions", JSON.stringify(transactions));
-    }
+  if (payment >= total && cart.length > 0) {
+    alert(`Payment successful! Change: ₱${(payment - total).toFixed(2)}.`);
+    saveTransaction(currentUser?.username || "Unknown");
+    cart = [];
+    total = 0;
+    updateCart();
+    $("#payment").val("");
+    $("#change-display").text("");
+    loadTransactions();
+  } else {
+    alert("Please complete the order or payment is insufficient.");
+  }
+}
 
-    function loadTransactions() {
-      const transactions = JSON.parse(localStorage.getItem("transactions")) || [];
-      const tbody = $("#transactionTable tbody");
-      tbody.html("");
+function saveTransaction(cashier) {
+  const transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+  const newTransaction = {
+    id: Date.now(),
+    date: new Date().toISOString(),
+    cashier,
+    items: cart.map(i => i.name).join(", "),
+    total
+  };
+  transactions.push(newTransaction);
+  localStorage.setItem("transactions", JSON.stringify(transactions));
+}
 
-      const start = $("#date_start").val() ? new Date($("#date_start").val()) : null;
-      const end = $("#date_end").val() ? new Date($("#date_end").val()) : null;
-      let grandTotal = 0;
+function loadTransactions() {
+  const transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+  const tbody = $("#transactionTable tbody");
+  tbody.html("");
 
-      const filtered = transactions.filter(t => {
-        const date = new Date(t.date);
-        if (start && date < start) return false;
-        if (end && date > end) return false;
-        return true;
-      });
+  const start = $("#date_start").val() ? new Date($("#date_start").val()) : null;
+  const end = $("#date_end").val() ? new Date($("#date_end").val()) : null;
+  let grandTotal = 0;
 
-      filtered.forEach(t => {
-        grandTotal += t.total;
-        tbody.append(`
-          <tr>
-            <td>${t.id}</td>
-            <td>${new Date(t.date).toLocaleString()}</td>
-            <td>${t.cashier}</td>
-            <td>${t.items}</td>
-            <td>₱${t.total}</td>
-          </tr>
-        `);
-      });
+  const filtered = transactions.filter(t => {
+    const date = new Date(t.date);
+    if (start && date < start) return false;
+    if (end && date > end) return false;
+    return true;
+  });
 
-      $("#grandTotal").text(`₱${grandTotal}`);
-    }
-  </script>
+  filtered.forEach(t => {
+    grandTotal += t.total;
+    tbody.append(`
+      <tr>
+        <td>${t.id}</td>
+        <td>${new Date(t.date).toLocaleString()}</td>
+        <td>${t.cashier}</td>
+        <td>${t.items}</td>
+        <td>₱${t.total}</td>
+      </tr>
+    `);
+  });
+
+  $("#grandTotal").text(`₱${grandTotal}`);
+}
+
+// PDF download button (outside of loadTransactions function)
+document.getElementById("downloadPDF").addEventListener("click", function() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  const transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+  const start = $("#date_start").val() ? new Date($("#date_start").val()) : null;
+  const end = $("#date_end").val() ? new Date($("#date_end").val()) : null;
+
+  const filtered = transactions.filter(t => {
+    const date = new Date(t.date);
+    if (start && date < start) return false;
+    if (end && date > end) return false;
+    return true;
+  });
+
+  const rows = filtered.map(t => [
+    t.id,
+    new Date(t.date).toLocaleString(),
+    t.cashier,
+    t.items,
+    `₱${t.total}`
+  ]);
+
+  doc.text("Transaction History", 14, 15);
+  doc.autoTable({
+    startY: 20,
+    head: [['ID', 'Date', 'Cashier', 'Items', 'Total (₱)']],
+    body: rows,
+    theme: 'grid'
+  });
+
+  const grandTotal = filtered.reduce((sum, t) => sum + t.total, 0);
+  doc.text(`Grand Total: ₱${grandTotal}`, 14, doc.lastAutoTable.finalY + 10);
+
+  doc.save("transaction_history.pdf");
+});
+</script>
 </body>
 </html>
