@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>POS Webpage</title>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Cardo&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cardo', serif;
+      background: linear-gradient(135deg, #f8f8f8, #e1eaff);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      color: #333;
+    }
+
+    /* Container */
+    .container {
+      display: flex;
+      gap: 30px;
+      width: 100%;
+      max-width: 1200px;
+      margin-bottom: 40px;
+    }
+
+    /* Menu */
+    .menu {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      padding: 20px;
+      background-color: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .menu-item {
+      padding: 20px;
+      background-color: #d8dff0;
+      text-align: center;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      transition: background-color 0.3s;
+    }
+
+    .menu-item:hover {
+      background-color: #f0f4fb;
+    }
+
+    .menu-item img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+
+    .menu-item h4 {
+      margin-bottom: 10px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #4d6ea5;
+      font-family: 'Berkshire Swash', cursive;
+    }
+
+    .menu-item button {
+      padding: 10px 20px;
+      background-color: #ffd51e;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background-color 0.3s;
+    }
+
+    .menu-item button:hover {
+      background-color: #ffcc00;
+    }
+
+    /* Cart */
+    .cart {
+      flex: 0.4;
+      padding: 20px;
+      background-color: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .cart h3 {
+      font-size: 22px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .cart-items {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .cart-item {
+      padding: 12px;
+      background-color: #f8f8f8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+    }
+
+    .cart-item button {
+      background-color: #f44336;
+      font-size: 14px;
+    }
+
+    .cart-item button:hover {
+      background-color: #e01e1e;
+    }
+
+    .cart-total {
+      font-size: 20px;
+      font-weight: bold;
+      color: #333;
+      text-align: center;
+    }
+
+    /* Payment Section */
+    .payment-section {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .payment-section input {
+      padding: 12px;
+      font-size: 16px;
+      width: 250px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .payment-section button {
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: #008CBA;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .payment-section button:hover {
+      background-color: #007B9A;
+    }
+
+    .change-display {
+      font-size: 18px;
+      font-weight: bold;
+      color: #2e7d32;
+    }
+
+    .logout-btn {
+      display: block;
+      margin-bottom: 15px;
+      background-color: #ff4444;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .logout-btn:hover {
+      background-color: #cc0000;
+    }
+
+    .order-management-box {
+      margin-top: 20px;
+      padding: 15px;
+      text-align: center;
+      background-color: #e7f1ff;
+      border-radius: 8px;
+      border: 1px solid #b0c4de;
+    }
+
+    .order-management-box a {
+      text-decoration: none;
+      color: #0066cc;
+      font-weight: bold;
+    }
+
+    /* Transaction History Section */
+    .history-section {
+      background: #fff;
+      border-radius: 10px;
+      padding: 20px;
+      width: 95%;
+      max-width: 1200px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      margin-top: 40px;
+    }
+
+    .history-section h3 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    .filter-box {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .filter-box input {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    table, th, td {
+      border: 1px solid #ddd;
+    }
+
+    th, td {
+      padding: 10px;
+      text-align: center;
+    }
+
+    tfoot {
+      font-weight: bold;
+      background-color: #f1f1f1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- Menu Items -->
+    <div class="menu" id="menu-items">
+      <div class="menu-item">
+        <img src="images/noir.jpg" alt="Noir">
+        <h4>Noir - ₱300</h4>
+        <button onclick="addToCart('Noir', 300)">Add to Order</button>
+      </div>
+      <div class="menu-item">
+        <img src="images/spanish.jpg" alt="Spanish Creation">
+        <h4>Spanish Creation - ₱350</h4>
+        <button onclick="addToCart('Spanish Creation', 350)">Add to Order</button>
+      </div>
+      <div class="menu-item">
+        <img src="images/macchiato.jpg" alt="Artisan's Macchiato">
+        <h4>Artisan's Macchiato - ₱320</h4>
+        <button onclick="addToCart('Artisan\'s Macchiato', 320)">Add to Order</button>
+        </div>
+        <div class="menu-item">
+            <img src="images/strawberry.jpg" alt="Strawberry Bliss">
+            <h4>Strawberry Bliss - ₱330</h4>
+            <button onclick="addToCart('Strawberry Bliss', 330)">Add to Order</button>
+        </div>
+        <div class="menu-item">
+            <img src="images/matcha.jpg" alt="Matcha Marvel">
+            <h4>Matcha Marvel - ₱340</h4>
+            <button onclick="addToCart('Matcha Marvel', 340)">Add to Order</button>
+        </div>
+        <div class="menu-item">
+            <img src="images/choco.jpg" alt="Choco Cream Potion">
+            <h4>Choco Cream Potion - ₱360</h4>
+            <button onclick="addToCart('Choco Cream Potion', 360)">Add to Order</button>
+        </div>
+
+        <div class="menu-item">
+            <img src="images/biscoff.jpg" alt="Biscoff Cheesecake Small">
+            <h4>Biscoff Cheesecake Small - ₱200</h4>
+            <button onclick="addToCart('Biscoff Cheesecake Small', 200)">Add to Order</button>
+        </div>
+        <div class="menu-item">
+            <img src="images/biscoff.jpg" alt="Biscoff Cheesecake Medium">
+            <h4>Biscoff Cheesecake Medium - ₱350</h4>
+            <button onclick="addToCart('Biscoff Cheesecake Medium', 350)">Add to Order</button>
+        </div>
+        <div class="menu-item">
+            <img src="images/biscoff.jpg" alt="Biscoff Cheesecake Large">
+            <h4>Biscoff Cheesecake Large - ₱500</h4>
+            <button onclick="addToCart('Biscoff Cheesecake Large', 500)">Add to Order</button>
+        </div>
+
+        <div class="menu-item">
+            <img src="images/blueberry.jpg" alt="Blueberry Cheesecake Small">
+            <h4>Blueberry Cheesecake Small - ₱220</h4>
+            <button onclick="addToCart('Blueberry Cheesecake Small', 220)">Add to Order</button>
+        </div>
+        <div class="menu-item">
+            <img src="images/blueberry.jpg" alt="Blueberry Cheesecake Medium">
+            <h4>Blueberry Cheesecake Medium - ₱370</h4>
+            <button onclick="addToCart('Blueberry Cheesecake Medium', 370)">Add to Order</button>
+        </div>
+        <div class="menu-item">
+            <img src="images/blueberry.jpg" alt="Blueberry Cheesecake Large">
+            <h4>Blueberry Cheesecake Large - ₱520</h4>
+            <button onclick="addToCart('Blueberry Cheesecake Large', 520)">Add to Order</button>
+        </div>
+
+        <div class="menu-item">
+            <img src="images/oreo.jpg" alt="Oreo Cheesecake Small">
+            <h4>Oreo Cheesecake Small - ₱240</h4>
+            <button onclick="addToCart('Oreo Cheesecake Small', 240)">Add to Order</button>
+        </div>
+        <div class="menu-item">
+            <img src="images/oreo.jpg" alt="Oreo Cheesecake Medium">
+            <h4>Oreo Cheesecake Medium - ₱390</h4>
+            <button onclick="addToCart('Oreo Cheesecake Medium', 390)">Add to Order</button>
+        </div>
+        <div class="menu-item">
+            <img src="images/oreo.jpg" alt="Oreo Cheesecake Large">
+            <h4>Oreo Cheesecake Large - ₱540</h4>
+            <button onclick="addToCart('Oreo Cheesecake Large', 540)">Add to Order</button>
+        </div>
+    </div>
+    
+    <!-- Cart -->
+    <div class="cart">
+      <button class="logout-btn" id="logout-btn">Logout</button>
+      <h3>Your Order</h3>
+      <div class="cart-items" id="cart-items"></div>
+      <div class="cart-total">Total: ₱<span id="total">0</span></div>
+
+      <div class="payment-section">
+        <h3>Enter Payment</h3>
+        <input type="number" id="payment" placeholder="Enter amount" oninput="calculateChange()" min="0">
+        <button onclick="processPayment()">Pay</button>
+        <div id="change-display" class="change-display"></div>
+      </div>
+
+      <div class="order-management-box">
+        <a href="ordermanagement.html">Go to Order Management System</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transaction History -->
+  <div class="history-section">
+    <h3>Transaction History</h3>
+    <div class="filter-box">
+      <label>Start Date:</label>
+      <input type="date" id="date_start">
+      <label>End Date:</label>
+      <input type="date" id="date_end">
+      <button id="filterBtn">Filter</button>
+    </div>
+
+    <table id="transactionTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Date</th>
+          <th>Cashier</th>
+          <th>Items</th>
+          <th>Total (₱)</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4">Grand Total</td>
+          <td id="grandTotal">₱0</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <script>
+    let cart = [];
+    let total = 0;
+
+    $(document).ready(function() {
+      const savedProducts = JSON.parse(localStorage.getItem("products")) || [];
+      const menuContainer = $("#menu-items");
+      const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+      const defaultItems = [
+        {name:"Noir", price:300, image:"images/noir.jpg"},
+        {name:"Spanish Creation", price:350, image:"images/spanish.jpg"},
+        {name:"Artisan's Macchiato", price:320, image:"images/macchiato.jpg"}
+      ];
+
+      const items = savedProducts.length ? savedProducts : defaultItems;
+      items.forEach(item => {
+        menuContainer.append(`
+          <div class="menu-item">
+            <img src="${item.image}" alt="${item.name}">
+            <h4>${item.name} - ₱${item.price}</h4>
+            <button onclick="addToCart('${item.name}', ${item.price})">Add to Order</button>
+          </div>
+        `);
+      });
+
+      // Logout button
+      $("#logout-btn").click(function() {
+        alert("You have logged out.");
+        window.location.href = "index.html";
+      });
+
+      // Filter transactions
+      $("#filterBtn").click(loadTransactions);
+
+      // Load transactions initially
+      loadTransactions();
+    });
+
+    function addToCart(name, price) {
+      cart.push({ name, price });
+      total += price;
+      updateCart();
+    }
+
+    function removeFromCart(index) {
+      total -= cart[index].price;
+      cart.splice(index, 1);
+      updateCart();
+    }
+
+    function updateCart() {
+      const cartItems = $("#cart-items");
+      cartItems.html("");
+      cart.forEach((item, index) => {
+        cartItems.append(`
+          <div class="cart-item">
+            ${item.name} - ₱${item.price}
+            <button onclick="removeFromCart(${index})">Remove</button>
+          </div>
+        `);
+      });
+      $("#total").text(total);
+    }
+
+    function calculateChange() {
+      const payment = parseFloat($("#payment").val());
+      if (payment >= total) {
+        $("#change-display").text(`Change: ₱${(payment - total).toFixed(2)}`);
+      } else {
+        $("#change-display").text("Insufficient payment.");
+      }
+    }
+
+    function processPayment() {
+      const payment = parseFloat($("#payment").val());
+      const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+      if (payment >= total && cart.length > 0) {
+        alert(`Payment successful! Change: ₱${(payment - total).toFixed(2)}.`);
+        saveTransaction(currentUser?.username || "Unknown");
+        cart = [];
+        total = 0;
+        updateCart();
+        $("#payment").val("");
+        $("#change-display").text("");
+        loadTransactions();
+      } else {
+        alert("Please complete the order or payment is insufficient.");
+      }
+    }
+
+    function saveTransaction(cashier) {
+      const transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+      const newTransaction = {
+        id: Date.now(),
+        date: new Date().toISOString(),
+        cashier,
+        items: cart.map(i => i.name).join(", "),
+        total
+      };
+      transactions.push(newTransaction);
+      localStorage.setItem("transactions", JSON.stringify(transactions));
+    }
+
+    function loadTransactions() {
+      const transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+      const tbody = $("#transactionTable tbody");
+      tbody.html("");
+
+      const start = $("#date_start").val() ? new Date($("#date_start").val()) : null;
+      const end = $("#date_end").val() ? new Date($("#date_end").val()) : null;
+      let grandTotal = 0;
+
+      const filtered = transactions.filter(t => {
+        const date = new Date(t.date);
+        if (start && date < start) return false;
+        if (end && date > end) return false;
+        return true;
+      });
+
+      filtered.forEach(t => {
+        grandTotal += t.total;
+        tbody.append(`
+          <tr>
+            <td>${t.id}</td>
+            <td>${new Date(t.date).toLocaleString()}</td>
+            <td>${t.cashier}</td>
+            <td>${t.items}</td>
+            <td>₱${t.total}</td>
+          </tr>
+        `);
+      });
+
+      $("#grandTotal").text(`₱${grandTotal}`);
+    }
+  </script>
+</body>
+</html>

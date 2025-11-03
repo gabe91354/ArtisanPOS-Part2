@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Order Management - POS System</title>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Brookshire&family=Berkshire+Swash&family=Cardo&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Cardo', serif;
+      background: linear-gradient(135deg, #f8f8f8, #e1eaff);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 20px;
+      color: #333;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1000px;
+      background-color: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      padding: 25px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-family: 'Berkshire Swash', cursive;
+      color: #4d6ea5;
+      font-size: 30px;
+    }
+
+    .back-btn {
+      background-color: #008CBA;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+      font-size: 16px;
+    }
+
+    .back-btn:hover { background-color: #007B9A; }
+
+    .user-info {
+      text-align: right;
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      color: #4d6ea5;
+      margin-bottom: 10px;
+      font-family: 'Berkshire Swash', cursive;
+    }
+
+    form {
+      display: grid;
+      gap: 15px;
+      background-color: #f0f4fb;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 30px;
+      border: 1px solid #ddd;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="file"] {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+
+    /* Hide arrows from number input */
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type=number] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    button {
+      background-color: #ffd51e;
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background-color 0.3s;
+      width: fit-content;
+    }
+
+    button:hover { background-color: #ffcc00; }
+
+    .product-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .product-card {
+      background-color: #d8dff0;
+      border-radius: 10px;
+      padding: 15px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      text-align: center;
+      border: 1px solid #ddd;
+      transition: transform 0.2s;
+    }
+
+    .product-card:hover { transform: translateY(-4px); }
+
+    .product-card img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+
+    .product-card h4 {
+      font-family: 'Berkshire Swash', cursive;
+      color: #4d6ea5;
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: #555;
+    }
+
+    .edit-section {
+      margin-top: 8px;
+    }
+
+    .edit-section input {
+      width: 80px;
+      text-align: center;
+      margin-right: 5px;
+    }
+
+    .save-btn {
+      background-color: #28a745;
+      color: white;
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+
+    .save-btn:hover { background-color: #218838; }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Order Management</h1>
+      <button class="back-btn" onclick="window.location.href='pos.html'">← Back to POS</button>
+    </header>
+
+    <div class="user-info">
+      Logged in as: <strong><span id="currentUser"></span></strong>
+    </div>
+
+    <h2>Add New Product</h2>
+    <form id="addProductForm">
+      <input type="file" id="productImage" accept="image/*" required />
+      <input type="text" id="productName" placeholder="Enter product name" required />
+      <input type="number" id="productPrice" placeholder="Enter product price" min="0" required />
+      <button type="submit">Add Product</button>
+    </form>
+
+    <h2>Available Products</h2>
+    <div class="product-list" id="productList"></div>
+  </div>
+
+  <script>
+    $(document).ready(function() {
+      // Get logged in user and role
+      let currentUser = localStorage.getItem('loggedInUser') || 'Cashier';
+      let currentRole = localStorage.getItem('userRole') || 'Admin';
+
+      $("#currentUser").text(currentRole === "Superadmin" ? `SUPERADMIN (${currentUser})` : `Admin (${currentUser})`);
+
+      let products = JSON.parse(localStorage.getItem('products')) || [];
+
+      function renderProducts() {
+        $("#productList").empty();
+        if (products.length === 0) {
+          $("#productList").append("<p style='text-align:center; color:#555;'>No products yet. Add some above!</p>");
+          return;
+        }
+
+        products.forEach((p, i) => {
+          $("#productList").append(`
+            <div class="product-card" data-index="${i}">
+              <img src="${p.image}" alt="${p.name}">
+              <h4>${p.name}</h4>
+              <p>₱<span class="price-display">${p.price}</span></p>
+              <div class="edit-section">
+                <input type="number" class="edit-price" placeholder="New price" min="0">
+                <button class="save-btn">Save</button>
+              </div>
+              <p class="meta">Added by: ${p.added_by}</p>
+              <p class="meta">Date: ${p.date_added}</p>
+            </div>
+          `);
+        });
+      }
+
+      renderProducts();
+
+      // Add new product
+      $("#addProductForm").on("submit", function(e) {
+        e.preventDefault();
+        const name = $("#productName").val().trim();
+        const price = parseFloat($("#productPrice").val());
+        const file = $("#productImage")[0].files[0];
+
+        if (!name || !price || !file) {
+          alert("Please fill out all fields!");
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const newProduct = {
+            image: e.target.result,
+            name: name,
+            price: price.toFixed(2),
+            added_by: currentRole === "SUPERADMIN" ? `SUPERADMIN (${currentUser})` : `Admin (${currentUser})`,
+            date_added: new Date().toLocaleString()
+          };
+
+          products.push(newProduct);
+          localStorage.setItem('products', JSON.stringify(products));
+          renderProducts();
+          $("#addProductForm")[0].reset();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // Edit product price
+      $(document).on("click", ".save-btn", function() {
+        const index = $(this).closest(".product-card").data("index");
+        const newPrice = parseFloat($(this).siblings(".edit-price").val());
+        if (isNaN(newPrice) || newPrice <= 0) {
+          alert("Please enter a valid price.");
+          return;
+        }
+        products[index].price = newPrice.toFixed(2);
+        localStorage.setItem("products", JSON.stringify(products));
+        renderProducts();
+        alert("Price updated successfully!");
+      });
+    });
+  </script>
+</body>
+</html>

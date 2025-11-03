@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Admin Dashboard</title>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Cardo&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Cardo', serif;
+  background: linear-gradient(135deg, #f8f8f8, #e1eaff);
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.dashboard {
+  display: flex;
+  justify-content: space-between;
+  gap: 25px;
+  width: 90%;
+  max-width: 1100px;
+}
+
+.box {
+  flex: 1;
+  background: white;
+  padding: 25px 30px;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  overflow: hidden;
+}
+
+h1 {
+  font-family: 'Berkshire Swash', cursive;
+  color: #4d6ea5;
+  font-size: 26px;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+h2 {
+  font-family: 'Berkshire Swash', cursive;
+  color: #4d6ea5;
+  font-size: 20px;
+  margin-bottom: 15px;
+  border-bottom: 2px solid #ddd;
+  padding-bottom: 5px;
+}
+
+input {
+  width: 100%;
+  padding: 10px;
+  margin: 7px 0;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 15px;
+}
+
+button {
+  padding: 10px 18px;
+  background: #4caf50;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.3s;
+  font-weight: bold;
+}
+
+button:hover {
+  background: #45a049;
+}
+
+.logout-btn {
+  background: #f44336;
+  margin-top: 15px;
+  width: 100%;
+}
+
+.logout-btn:hover {
+  background: #d83a2f;
+}
+
+.admin-list {
+  margin-top: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.admin-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #eef;
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.toggleStatus {
+  background: #008CBA;
+}
+
+.toggleStatus:hover {
+  background: #007B9A;
+}
+
+.product-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.product-card {
+  background: #f1f3ff;
+  border-radius: 10px;
+  padding: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  text-align: center;
+  transition: 0.2s;
+}
+
+.product-card:hover {
+  transform: translateY(-3px);
+}
+
+.product-card img {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.product-card h4 {
+  font-family: 'Berkshire Swash', cursive;
+  color: #4d6ea5;
+  font-size: 16px;
+  margin: 8px 0 3px;
+}
+
+.meta {
+  font-size: 12px;
+  color: #666;
+}
+</style>
+</head>
+<body>
+
+<div class="dashboard">
+  <!-- Left Side: Admin Management -->
+  <div class="box">
+    <h1>SUPERADMIN</h1>
+    <h2>Admin Account Management</h2>
+    <input type="text" id="newUser" placeholder="New Admin Username">
+    <input type="password" id="newPass" placeholder="Password">
+    <button id="createAdmin">Create Admin</button>
+
+    <div class="admin-list" id="adminList"></div>
+    <button id="logout" class="logout-btn">Logout</button>
+  </div>
+
+  <!-- Right Side: Product Management -->
+  <div class="box">
+    <h1>Order Management</h1>
+    <h2>Add Product</h2>
+    <form id="addProductForm">
+      <input type="file" id="productImage" accept="image/*" required>
+      <input type="text" id="productName" placeholder="Enter product name" required>
+      <input type="number" id="productPrice" placeholder="Enter product price" min="0" required>
+      <button type="submit" style="background:#ffd51e; color:black;">Add Product</button>
+    </form>
+
+    <div class="product-list" id="productList"></div>
+  </div>
+</div>
+
+<script>
+$(document).ready(function() {
+  // Ensure default SUPERADMIN exists
+  if (!localStorage.getItem("users")) {
+    localStorage.setItem("users", JSON.stringify([
+      { username: "superadmin", password: "admin123", role: "SUPERADMIN", active: true }
+    ]));
+  }
+
+  // Load Admins
+  function loadAdmins() {
+    const users = JSON.parse(localStorage.getItem("users")) || [];
+    const admins = users.filter(u => u.role === "admin");
+    $("#adminList").empty();
+
+    if (admins.length === 0) {
+      $("#adminList").append("<p style='text-align:center;color:#555;'>No admin accounts found.</p>");
+    }
+
+    admins.forEach((admin, index) => {
+      $("#adminList").append(`
+        <div class="admin-item">
+          <span>${admin.username} - ${admin.active ? '🟢 Active' : '🔴 Suspended'}</span>
+          <button class="toggleStatus" data-index="${index}">
+            ${admin.active ? 'Suspend' : 'Activate'}
+          </button>
+        </div>
+      `);
+    });
+  }
+
+  // Create Admin
+  $("#createAdmin").click(function(){
+    const newUser = $("#newUser").val().trim();
+    const newPass = $("#newPass").val().trim();
+    if(!newUser || !newPass) {
+      alert("Please enter username and password");
+      return;
+    }
+
+    let users = JSON.parse(localStorage.getItem("users"));
+    if(users.find(u => u.username === newUser)) {
+      alert("Username already exists!");
+      return;
+    }
+
+    users.push({ username: newUser, password: newPass, role: "admin", active: true });
+    localStorage.setItem("users", JSON.stringify(users));
+    alert("✅ Admin account created!");
+    $("#newUser").val("");
+    $("#newPass").val("");
+    loadAdmins();
+  });
+
+  // Toggle Admin Status
+  $(document).on("click", ".toggleStatus", function(){
+    const users = JSON.parse(localStorage.getItem("users"));
+    const admins = users.filter(u => u.role === "admin");
+    const index = $(this).data("index");
+    admins[index].active = !admins[index].active;
+    users.forEach((u, i) => {
+      if(u.username === admins[index].username) users[i] = admins[index];
+    });
+    localStorage.setItem("users", JSON.stringify(users));
+    loadAdmins();
+  });
+
+  // Logout
+  $("#logout").click(function(){
+    localStorage.removeItem("currentUser");
+    window.location.href = "index.html";
+  });
+
+  loadAdmins();
+
+  // Product Management
+  let currentUser = JSON.parse(localStorage.getItem("currentUser"))?.username || "SUPERADMIN";
+  let products = JSON.parse(localStorage.getItem("products")) || [];
+
+  function renderProducts() {
+    $("#productList").empty();
+    if (products.length === 0) {
+      $("#productList").append("<p style='text-align:center;color:#555;'>No products yet.</p>");
+      return;
+    }
+    products.forEach((p) => {
+      $("#productList").append(`
+        <div class="product-card">
+          <img src="${p.image}" alt="${p.name}">
+          <h4>${p.name}</h4>
+          <p>₱${p.price}</p>
+          <p class="meta">Added by: ${p.added_by}</p>
+          <p class="meta">Date: ${p.date_added}</p>
+        </div>
+      `);
+    });
+  }
+
+  renderProducts();
+
+  $("#addProductForm").on("submit", function(e){
+    e.preventDefault();
+    const name = $("#productName").val().trim();
+    const price = parseFloat($("#productPrice").val());
+    const file = $("#productImage")[0].files[0];
+
+    if(!name || !price || !file) {
+      alert("Please fill all fields!");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const newProduct = {
+        image: e.target.result,
+        name: name,
+        price: price.toFixed(2),
+        added_by: currentUser,
+        date_added: new Date().toLocaleString()
+      };
+
+      products.push(newProduct);
+      localStorage.setItem("products", JSON.stringify(products));
+      renderProducts();
+      $("#addProductForm")[0].reset();
+    };
+    reader.readAsDataURL(file);
+  });
+});
+</script>
+</body>
+</html>
